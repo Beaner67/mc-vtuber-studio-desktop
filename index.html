@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MC VTuber Studio</title>
+    <link rel="icon" href="/studio.svg" type="image/svg+xml">
+    <script>
+      document.documentElement.dataset.view =
+        location.pathname === '/overlay' || new URLSearchParams(location.search).has('overlay') ? 'overlay' : 'studio';
+      (() => {
+        const key = 'mc-vtuber:theme';
+        const root = document.documentElement;
+        const system = matchMedia('(prefers-color-scheme: dark)');
+        const valid = choice => ['light', 'dark', 'system'].includes(choice);
+        let choice = 'system';
+        function apply() {
+          root.dataset.themeChoice = choice;
+          root.dataset.theme = choice === 'system' ? (system.matches ? 'dark' : 'light') : choice;
+          window.dispatchEvent(new Event('studio-theme-change'));
+        }
+        function restore() {
+          try { choice = localStorage.getItem(key); } catch { choice = 'system'; }
+          if (!valid(choice)) choice = 'system';
+          apply();
+        }
+        restore();
+        system.addEventListener('change', () => { if (choice === 'system') apply(); });
+        window.addEventListener('storage', event => { if (event.key === key || event.key === null) restore(); });
+        window.addEventListener('studio-theme-select', event => {
+          if (!valid(event.detail)) return;
+          choice = event.detail;
+          try { localStorage.setItem(key, choice); } catch { /* In-memory choice still applies. */ }
+          apply();
+        });
+      })();
+    </script>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div class="opening" id="opening" role="status">
+      <div class="opening-signature">
+        <img src="/studio.svg" width="64" height="64" alt="">
+        <div class="opening-title">MC VTuber <em>Studio</em></div>
+        <span class="opening-rule" aria-hidden="true"></span>
+        <span class="opening-status">Opening studio</span>
+      </div>
+    </div>
+    <header class="titlebar">
+      <div class="app-name" data-drag><img src="/studio.svg" alt="" width="24" height="24">MC VTuber Studio</div>
+      <nav id="menus" aria-label="Application menus"></nav>
+      <div class="title-drag" data-drag><span id="app-version" title="Application version"></span></div>
+      <div class="window-actions" aria-label="Window controls">
+        <button data-window="minimize" aria-label="Minimize" data-icon="minimize"></button>
+        <button data-window="maximize" aria-label="Maximize or restore" data-icon="maximize"></button>
+        <button data-window="close" aria-label="Close window" data-icon="close"></button>
+      </div>
+    </header>
+    <div id="studio-workspace">
+    <main id="stage">
+      <div id="bg-layer" class="bg-layer" aria-hidden="true"></div>
+      <canvas id="scene" aria-label="3D avatar viewport"></canvas>
+    </main>
+    <button id="open-panel" class="surface" aria-label="Open settings" data-tooltip="Open settings" data-icon="open" hidden></button>
+    <aside id="inspector" class="surface" aria-labelledby="panel-title">
+      <nav id="panel-tabs" aria-label="Settings tabs"></nav>
+      <div class="panel-heading"><h1 id="panel-title">Avatar</h1>
+        <button id="collapse-panel" aria-label="Collapse settings" data-tooltip="Collapse settings" data-icon="collapse"></button></div>
+      <label class="search-box"><span data-icon="search"></span><input id="settings-search" type="search" placeholder="Search settings" aria-label="Search settings in this panel"></label>
+      <div class="panel-scroll">
+        <div id="avatar-settings">
+          <div class="setting-block" data-search="model type minecraft skin custom model vrm">
+            <div class="setting-label" id="type-label">Model type</div>
+            <div class="segments" role="group" aria-labelledby="type-label"><button data-model="minecraft">Minecraft skin</button><button data-model="vrm">Custom model</button></div>
+          </div>
+          <div id="asset-summary" data-search="skin thumbnail upload png vrm model">
+            <canvas id="asset-portrait" width="8" height="8" aria-hidden="true"></canvas>
+            <div><strong id="asset-name"></strong><span id="asset-format"></span></div>
+            <button id="upload-asset" class="control"><span data-icon="upload"></span><span id="upload-label">Upload .png</span></button>
+          </div>
+          <form id="lookup" class="setting-block" data-skin data-search="minecraft username load skin">
+            <label class="setting-label" for="skin-user">Minecraft username</label><div class="inline"><input id="skin-user" type="text" placeholder="Username"><button class="control">Load</button></div>
+          </form>
+          <div class="setting-block" data-skin data-search="arm model auto slim classic"><div class="setting-label" id="arm-label">Arm model</div>
+            <div class="segments" role="group" aria-labelledby="arm-label"><button data-arm="auto">Auto</button><button data-arm="slim">Slim</button><button data-arm="classic">Classic</button></div>
+          </div>
+          <button id="default-skin" data-skin data-search="reset to default skin">Reset to default skin</button>
+        </div>
+        <div id="settings-host"></div>
+        <div id="mouth-activity" hidden><strong>Mouth activity</strong>
+      <div id="mouth-meter" class="mouth-meter" aria-label="Mouth activity meter">
+        <div class="mouth-meter-head">
+          <span id="mouth-state-label">normal</span>
+          <span id="mouth-source-label">off</span>
+        </div>
+        <div class="mouth-meter-track">
+          <div id="mouth-meter-fill" class="mouth-meter-fill"></div>
+          <div id="mouth-mark-talk" class="mouth-mark mouth-mark-talk"></div>
+          <div id="mouth-mark-loud" class="mouth-mark mouth-mark-loud"></div>
+        </div>
+      </div>
+
+        </div>
+        <p id="empty-search" hidden>No matching settings in this panel.</p>
+      </div>
+      <div id="first-guide" hidden>
+        <div><h2>Getting started</h2><button id="open-tour">Studio tour</button><button id="dismiss-guide" aria-label="Dismiss getting started" data-icon="close"></button></div>
+        <button data-guide="load">Load skin</button><span> / </span><button data-guide="webcam">Start webcam</button><span> / </span><button data-guide="adjust">Adjust</button>
+      </div>
+    </aside>
+    <div id="framing-tools" class="surface">
+      <div class="segments" role="group" aria-label="Avatar framing"><button data-frame="full">Full body</button><button data-frame="upper">Half</button><button data-frame="head">Face</button></div>
+      <button id="reset-view" data-tooltip="Reset to full-body framing"><span data-icon="reset"></span>Reset view</button>
+    </div>
+    <div id="dock" class="surface">
+      <button id="webcam-toggle-btn" type="button" class="webcam-toggle-btn" data-active="false">
+        <span data-icon="webcam"></span><span data-icon="webcamOff" hidden></span><span id="webcam-toggle-label">Start webcam</span><kbd>W</kbd>
+      </button>
+      <div class="dock-status"><small>Tracking</small><div id="status-pill" class="status-pill" role="status">Camera off</div></div>
+      <div class="face-status"><small>Face</small><span id="face-state" role="status">Off</span></div>
+      <div class="tracking-switches"><button id="hands-toggle">Hands</button><button id="body-toggle">Body</button></div>
+      <button id="dock-mic" aria-label="Start microphone" data-tooltip="Start microphone">
+        <span data-icon="micOff"></span><span data-icon="mic" hidden></span><span class="mic-track"><span id="mic-level"></span></span>
+      </button>
+      <div id="perf-readout" class="perf-readout" hidden></div>
+    </div>
+    <div id="preview-wrap" class="preview-wrap surface" data-size="medium" hidden>
+      <video id="webcam-video" autoplay muted playsinline></video><canvas id="preview-overlay"></canvas>
+      <div class="preview-empty"><span data-icon="webcamOff"></span><strong>No camera feed</strong><span id="preview-start-hint">Press W to start</span></div>
+    </div>
+
+    </div>
+    <aside id="youtube-player" aria-label="YouTube player" hidden></aside>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="drop-overlay" class="drop-overlay" hidden>Drop a skin PNG, .vrm model, background media, or settings JSON</div>
+    <input id="skin-file-input" type="file" accept="image/png,image/*" hidden />
+    <input id="vrm-file-input" type="file" accept=".vrm" hidden />
+    <input id="bg-file-input" type="file" accept="image/*,video/*" hidden />
+    <input id="settings-file-input" type="file" accept="application/json,.json" hidden />
+
+    <dialog id="face-editor-dialog" class="face-dialog" closedby="any" aria-labelledby="face-editor-title">
+      <div class="face-dialog-head">
+        <h2 id="face-editor-title">8×8 Face Editor</h2>
+        <button id="face-editor-close" type="button" aria-label="Close face editor" data-icon="close"></button>
+      </div>
+      <div id="face-tabs" class="face-tabs" role="tablist"></div>
+      <div class="face-editor-body">
+        <div id="face-grid" class="face-grid" role="grid" aria-label="8 by 8 face pixels"></div>
+        <div class="face-tools">
+          <label class="face-tool-row" for="face-color-picker">
+            <span>Color</span>
+            <input id="face-color-picker" type="color" />
+          </label>
+          <button id="face-eyedropper" type="button">Eyedropper</button>
+          <div id="face-palette" class="face-palette"></div>
+          <button id="face-copy-normal" type="button">Copy Normal</button>
+          <button id="face-guess-skin" type="button">Guess From Skin</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="studio-tour" aria-labelledby="tour-title">
+      <div class="tour-heading"><h2 id="tour-title">Studio tour</h2><button id="tour-close" type="button">Close</button></div>
+      <p id="tour-progress"></p>
+      <section><h3 tabindex="-1">Choose an avatar</h3>
+        <p>In Avatar, upload a Minecraft skin PNG or enter a Minecraft username and choose Load. If the sleeves look too wide or narrow, change Arm model from Auto to Slim or Classic.</p>
+        <p>Open Model or Elbows to adjust the build. For a 3D character file, choose Custom model and import a VRM.</p></section>
+      <section hidden><h3 tabindex="-1">Start tracking</h3>
+        <p>Face the camera, start the webcam, and choose Calibrate while looking straight ahead. The Face readout shows when the tracker finds or loses your face.</p>
+        <p>In Tracking, choose the camera, adjust smoothing and blinks, or change the preview overlay. For occasional blinks with the camera off, enable Blink without webcam for this session.</p></section>
+      <section hidden><h3 tabindex="-1">Set up voice and expressions</h3>
+        <p>Click the microphone in the dock and speak. Its meter shows your input level. In Tracking, open Mouth &amp; Faces to choose the microphone and whether your voice, face or both drive the mouth.</p>
+        <p>Watch Mouth activity while adjusting the talking and loud thresholds. Open the face editor to paint an expression on your Minecraft skin.</p></section>
+      <section hidden><h3 tabindex="-1">Adjust movement and pose</h3>
+        <p>Turn on Body in the dock to track your arms. Enable Hands for hand tracking. The same switches appear in Pose under Arms &amp; Pose.</p>
+        <p>Adjust smoothing or depth while moving an arm. Under Idle Animation, set breathing, arm sway and the resting elbow angle.</p></section>
+      <section hidden><h3 tabindex="-1">Light and frame the scene</h3>
+        <p>In Scene, choose a solid color, green screen, transparency, image or video. Paste a direct video link to play it behind the avatar, or a YouTube video link to play it alongside. Open Lighting &amp; Shadows to adjust the lights.</p>
+        <p>Use Full body, Half or Face at the top right. Over the avatar, drag to orbit, right-drag to pan, and scroll or pinch to zoom. Reset view returns to full body.</p></section>
+      <section hidden><h3 tabindex="-1">Stream and save your setup</h3>
+        <p>Open View → OBS overlay and copy the overlay link into an OBS Browser Source. Keep the studio running while you stream. If tracking feels slow, open View → Performance to check timings or apply the fast preset.</p>
+        <p>Use File to export or import settings. View also holds themes and panel visibility. Choose Hide UI for a clear viewport. Open Help to customize shortcuts or replay this tour.</p></section>
+      <div class="tour-actions"><button id="tour-back" type="button">Back</button><button id="tour-next" type="button">Next</button></div>
+    </dialog>
+
+    <dialog id="studio-notice" aria-labelledby="notice-title">
+      <form method="dialog"><h2 id="notice-title"></h2><button autofocus>Close</button></form>
+      <div id="privacy-copy" hidden>
+        <p>Camera frames and microphone audio are processed on your device. When an OBS overlay is connected, the relay shares avatar movements, appearance, scene settings and any background you upload with the overlay.</p>
+        <p>The desktop relay stores scene files on this PC. The studio also saves settings and media in its local browser profile.</p>
+        <p>Tracking downloads software from jsDelivr and models from Google. Username lookup sends the name you enter to PlayerDB or Minotar. Loading a remote skin or background connects directly to its host.</p>
+      </div>
+      <div id="terms-copy" hidden>
+        <p>Use skins, models and media that you own or have permission to display and broadcast. Check each asset’s license before streaming or sharing it.</p>
+      </div>
+      <div id="shortcuts-copy" hidden>
+        <p>Select a binding to change it. Keyboard combinations and mouse side buttons work while the studio is focused.</p>
+        <label class="binding-search">Find an action <input type="search" id="binding-filter"></label>
+        <div id="shortcut-list"></div><p id="shortcut-message" role="status"></p><button id="shortcut-defaults">Restore default shortcuts</button>
+        <p>Over the avatar, drag to orbit, right-drag to pan, and scroll or pinch to zoom. In the face editor, drag to paint and right-click to sample a color.</p>
+      </div>
+    </dialog>
+    <script type="module" src="/src/launch.ts"></script>
+  </body>
+</html>
