@@ -9,7 +9,7 @@ import { test } from 'node:test';
 
 test('Rust relay serves the studio and syncs a local OBS overlay', { timeout: 15000 }, async () => {
   const data = await mkdtemp(path.join(tmpdir(), 'vtuber-relay-'));
-  const binary = process.env.STUDIO_EXE || path.resolve('target/release/mc-vtuber-studio.exe');
+  const binary = process.env.STUDIO_EXE || path.resolve('target/release/mc-vtuber-studio' + (process.platform === 'win32' ? '.exe' : ''));
   const relay = spawn(binary, ['--relay'], { env: { ...process.env, PORT: '0', DATA_DIR: data }, windowsHide: true });
   const sockets = [];
   try {

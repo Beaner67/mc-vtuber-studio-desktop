@@ -1,0 +1,61 @@
+{
+  "name": "mc-vtuber-studio",
+  "productName": "MC VTuber Studio",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Webcam-driven Minecraft and VRM avatars for OBS",
+  "author": "Beaner67 <230402931+Beaner67@users.noreply.github.com>",
+  "homepage": "https://github.com/Beaner67/mc-vtuber-studio-desktop",
+  "main": "main.cjs",
+  "scripts": {
+    "package": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.65.2"
+  },
+  "build": {
+    "appId": "io.github.beaner67.mcvtuber",
+    "files": [
+      "main.cjs",
+      "preload.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "../../target/release/mc-vtuber-studio",
+        "to": "studio-relay"
+      },
+      {
+        "from": "icons/256x256.png",
+        "to": "studio.png"
+      }
+    ],
+    "directories": {
+      "output": "../../release/packages",
+      "buildResources": "icons"
+    },
+    "mac": {
+      "target": [
+        "zip"
+      ],
+      "icon": "icons/studio.icns",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSCameraUsageDescription": "Animate your avatar with the webcam you select.",
+        "NSMicrophoneUsageDescription": "Use your microphone level to animate the avatar’s mouth."
+      },
+      "artifactName": "MC-VTuber-Studio-macOS-${arch}.zip"
+    },
+    "linux": {
+      "target": [
+        "deb"
+      ],
+      "category": "AudioVideo",
+      "icon": "icons",
+      "executableName": "mc-vtuber-studio",
+      "artifactName": "MC-VTuber-Studio-Linux-${arch}.deb"
+    }
+  }
+}

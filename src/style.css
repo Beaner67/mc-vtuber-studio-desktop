@@ -58,6 +58,7 @@ svg {width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-w
 #app-version {color:var(--text-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .window-actions {display:none}
 .native-window .window-actions {display:flex}
+.chromium-window [data-drag] {-webkit-app-region:drag}
 .window-actions button {width:44px;height:43px;display:grid;place-items:center}
 .window-actions svg {width:16px;height:16px}
 .window-actions button:hover {background:var(--panel-raised)}

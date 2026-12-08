@@ -31,13 +31,15 @@ fn main() {
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let directory = if let Some(dir) = env::var_os("DATA_DIR") {
-        PathBuf::from(dir)
-    } else {
-        let root = env::var_os("LOCALAPPDATA")
-            .ok_or_else(|| io::Error::other("Set DATA_DIR to the studio data folder."))?;
-        PathBuf::from(root).join("MC VTuber Studio").join("relay")
-    };
+    let directory = relay_directory()?;
+    #[cfg(unix)]
+    if env::args().any(|arg| arg == "--parent-stdin") {
+        // The desktop window owns this pipe. EOF also cleans up after an unexpected exit.
+        std::thread::spawn(|| {
+            let _ = io::copy(&mut io::stdin().lock(), &mut io::sink());
+            std::process::exit(0);
+        });
+    }
     let port = env::var("PORT")
         .unwrap_or_else(|_| "8417".into())
         .parse::<u16>()
@@ -202,4 +204,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     runtime.block_on(serve)?;
     Ok(())
+}
+
+fn relay_directory() -> io::Result<PathBuf> {
+    if let Some(dir) = env::var_os("DATA_DIR") {
+        return Ok(PathBuf::from(dir));
+    }
+    #[cfg(windows)]
+    let root = env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    #[cfg(target_os = "macos")]
+    let root = env::var_os("HOME").map(|p| PathBuf::from(p).join("Library/Application Support"));
+    #[cfg(target_os = "linux")]
+    let root = env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|p| p.is_absolute())
+        .or_else(|| env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share")));
+    Ok(root.ok_or_else(|| io::Error::other("Set DATA_DIR to the studio data folder."))?
+        .join("MC VTuber Studio").join("relay"))
 }

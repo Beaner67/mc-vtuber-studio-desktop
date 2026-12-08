@@ -1,7 +1,7 @@
 const opening = document.getElementById('opening')!;
 const studio = document.documentElement.dataset.view === 'studio';
 
-if ('ipc' in window) {
+if ('ipc' in window || 'studioWindow' in window) {
   // WebView2 delivers precision touchpad pinches as Ctrl+wheel when zoom gestures are enabled.
   window.addEventListener('wheel', event => {
     if (event.ctrlKey) event.preventDefault();

@@ -257,7 +257,10 @@ export function mountShell(sections: Record<string, (GUI | Controller)[]>, actio
   guide.querySelector<HTMLElement>('[data-guide=webcam]')!.onclick = () => {void actions.onToggleWebcam();};
   guide.querySelector<HTMLElement>('[data-guide=adjust]')!.onclick = () => select('Tracking');
 
-  const ipc = (window as Window & {ipc?: {postMessage: (message:string)=>void}}).ipc;
+  type WindowControls = {postMessage: (message: string) => void};
+  const host = window as Window & {ipc?: WindowControls; studioWindow?: WindowControls};
+  const ipc = host.ipc ?? host.studioWindow;
+  document.body.classList.toggle('chromium-window', Boolean(host.studioWindow));
   document.body.classList.toggle('native-window',Boolean(ipc));
   document.addEventListener('contextmenu',e=>e.preventDefault());
   document.querySelectorAll<HTMLElement>('[data-window]').forEach(b=>b.onclick=()=>ipc?.postMessage(b.dataset.window!));
