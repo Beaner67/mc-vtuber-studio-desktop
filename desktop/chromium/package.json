@@ -50,12 +50,13 @@
     },
     "linux": {
       "target": [
-        "deb"
+        "deb",
+        "AppImage"
       ],
       "category": "AudioVideo",
       "icon": "icons",
       "executableName": "mc-vtuber-studio",
-      "artifactName": "MC-VTuber-Studio-Linux-${arch}.deb"
+      "artifactName": "MC-VTuber-Studio-Linux-${arch}.${ext}"
     }
   }
 }

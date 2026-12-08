@@ -70,6 +70,12 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y xvfb ./release/packages/*.deb
           STUDIO_APP="$(command -v mc-vtuber-studio)" xvfb-run -a node --test desktop/chromium/package-smoke.cjs
+      - name: Open the portable Linux app
+        if: runner.os == 'Linux'
+        run: |
+          appimage=$(realpath release/packages/*.AppImage)
+          chmod +x "$appimage"
+          APPIMAGE_EXTRACT_AND_RUN=1 STUDIO_APP="$appimage" xvfb-run -a node --test desktop/chromium/package-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
@@ -77,5 +83,6 @@ jobs:
             release/packages/*.exe
             release/packages/*.zip
             release/packages/*.deb
+            release/packages/*.AppImage
           if-no-files-found: error
           compression-level: 0
