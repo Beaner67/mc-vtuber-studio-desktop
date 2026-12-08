@@ -4,6 +4,7 @@ const { mkdtemp, rm } = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
+const { checkMouthSettings } = require('./mouth-settings-smoke.cjs');
 
 async function launchWithGraphics(dir) {
   const softwareGL = ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'];
@@ -58,6 +59,7 @@ test('packaged studio opens, uses capture devices and closes its relay', { timeo
     }, async () => {
       await page.locator('#asset-name').filter({ hasText: 'Default' }).waitFor();
       assert.equal(await page.locator('.window-actions').isVisible(), true);
+      await checkMouthSettings(page);
       await page.getByRole('button', { name: 'Start microphone', exact: true }).click();
       await page.getByRole('button', { name: 'Stop microphone', exact: true }).click();
       await page.locator('#webcam-toggle-btn').click();
