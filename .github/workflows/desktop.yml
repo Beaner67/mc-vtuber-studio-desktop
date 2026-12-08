@@ -15,7 +15,8 @@ jobs:
             artifact: windows-x64
           - os: macos-15
             artifact: macos-arm64
-          - os: macos-15-intel
+          # The Intel VM has no WebGL2 device. Exercise the x64 app through Rosetta on a GPU-capable Mac.
+          - os: macos-15
             artifact: macos-x64
           - os: ubuntu-22.04
             artifact: linux-x64
@@ -40,8 +41,15 @@ jobs:
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64
           cargo build --release --locked
       - name: Build the bundled relay
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && matrix.artifact != 'macos-x64'
         run: cargo build --release --locked
+      - name: Build the Intel Mac relay
+        if: matrix.artifact == 'macos-x64'
+        run: |
+          rustup target add x86_64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+          mkdir -p target/release
+          cp target/x86_64-apple-darwin/release/mc-vtuber-studio target/release/
       - run: node --test desktop/relay-smoke.mjs
       - name: Stage Windows executable
         if: runner.os == 'Windows'
@@ -55,7 +63,7 @@ jobs:
       - name: Package desktop app
         if: runner.os != 'Windows'
         working-directory: desktop/chromium
-        run: npm run package
+        run: npm run package -- ${{ matrix.artifact == 'macos-x64' && '--x64' || '' }}
       - name: Open the released Mac app and exercise media capture
         if: runner.os == 'macOS'
         run: |
@@ -63,6 +71,9 @@ jobs:
           ditto -x -k release/packages/*.zip "$RUNNER_TEMP/test-app"
           app="$RUNNER_TEMP/test-app/MC VTuber Studio.app"
           codesign --verify --deep --strict "$app"
+          arch="${{ matrix.artifact == 'macos-x64' && 'x86_64' || 'arm64' }}"
+          lipo -verify_arch "$arch" "$app/Contents/MacOS/MC VTuber Studio"
+          lipo -verify_arch "$arch" "$app/Contents/Resources/studio-relay"
           STUDIO_APP="$app/Contents/MacOS/MC VTuber Studio" node --test desktop/chromium/package-smoke.cjs
       - name: Install the Linux package and exercise media capture
         if: runner.os == 'Linux'
