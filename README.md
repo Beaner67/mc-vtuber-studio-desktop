@@ -48,3 +48,5 @@ node --test desktop/relay-smoke.mjs
 On Windows, Cargo produces the shareable `target/release/mc-vtuber-studio.exe`. On macOS or Linux, Cargo builds the relay with the frontend embedded. To package it with the desktop window, run `npm ci --prefix desktop/chromium` and `npm run package --prefix desktop/chromium` on the target OS. The archive or installer is written to `release/packages/`.
 
 The [desktop build workflow](.github/workflows/desktop.yml) builds each architecture, tests the OBS relay, and launches the packaged Mac and Linux apps with simulated camera and microphone input.
+
+The avatar requires WebGL2. The hosted Intel Mac can verify the application window, media capture and relay. Rendering and tracking on Intel require a Mac with a compatible GPU.

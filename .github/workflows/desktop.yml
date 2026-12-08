@@ -15,8 +15,7 @@ jobs:
             artifact: windows-x64
           - os: macos-15
             artifact: macos-arm64
-          # The Intel VM has no WebGL2 device. Exercise the x64 app through Rosetta on a GPU-capable Mac.
-          - os: macos-15
+          - os: macos-15-intel
             artifact: macos-x64
           - os: ubuntu-22.04
             artifact: linux-x64
@@ -41,15 +40,8 @@ jobs:
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64
           cargo build --release --locked
       - name: Build the bundled relay
-        if: runner.os != 'Windows' && matrix.artifact != 'macos-x64'
+        if: runner.os != 'Windows'
         run: cargo build --release --locked
-      - name: Build the Intel Mac relay
-        if: matrix.artifact == 'macos-x64'
-        run: |
-          rustup target add x86_64-apple-darwin
-          cargo build --release --locked --target x86_64-apple-darwin
-          mkdir -p target/release
-          cp target/x86_64-apple-darwin/release/mc-vtuber-studio target/release/
       - run: node --test desktop/relay-smoke.mjs
       - name: Stage Windows executable
         if: runner.os == 'Windows'
@@ -63,7 +55,7 @@ jobs:
       - name: Package desktop app
         if: runner.os != 'Windows'
         working-directory: desktop/chromium
-        run: npm run package -- ${{ matrix.artifact == 'macos-x64' && '--x64' || '' }}
+        run: npm run package
       - name: Open the released Mac app and exercise media capture
         if: runner.os == 'macOS'
         run: |
@@ -97,3 +89,35 @@ jobs:
             release/packages/*.AppImage
           if-no-files-found: error
           compression-level: 0
+  stage-draft:
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find the release draft for this commit
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p 'require("./package.json").version')"
+          if gh release view "$tag" --json isDraft,targetCommitish | jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha'; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.draft.outputs.tag
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Attach verified packages to draft
+        if: steps.draft.outputs.tag
+        working-directory: packages
+        env:
+          TAG: ${{ steps.draft.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=(mc-vtuber-studio.exe MC-VTuber-Studio-macOS-{arm64,x64}.zip MC-VTuber-Studio-Linux-amd64.deb MC-VTuber-Studio-Linux-x86_64.AppImage)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" "${files[@]}" SHA256SUMS.txt --clobber
