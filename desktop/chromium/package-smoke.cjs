@@ -5,18 +5,43 @@ const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 
+async function launchWithGraphics(dir) {
+  const softwareGL = ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'];
+  // Virtual Macs expose different graphics backends from the Linux Xvfb runner.
+  const backends = process.platform === 'darwin'
+    ? [[], ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'], softwareGL]
+    : [softwareGL];
+  for (const flags of backends) {
+    const app = await electron.launch({
+      executablePath: process.env.STUDIO_APP,
+      args: ['--user-data-dir=' + dir, '--use-fake-device-for-media-stream', ...flags],
+      env: { ...process.env, PORT: '0', DATA_DIR: path.join(dir, 'relay') },
+    });
+    try {
+      const page = await app.firstWindow();
+      page.on('console', msg => { if (msg.type() === 'error') console.error(msg.text()); });
+      await page.waitForFunction(() => document.querySelector('#scene') &&
+        (!document.querySelector('#opening') || document.querySelector('#opening.failed')));
+      const error = await page.locator('#opening.failed').allTextContents();
+      if (!error.length) return { app, page };
+      if (!error[0].includes('WebGL')) throw new Error(error[0]);
+      console.error('WebGL unavailable on runner with', flags);
+    } catch (error) {
+      await app.close();
+      throw error;
+    }
+    await app.close();
+  }
+  throw new Error('No working WebGL backend on the runner');
+}
+
 test('packaged studio renders, uses capture devices and closes its relay', { timeout: 180000 }, async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'studio-package-'));
   let app;
   try {
-    app = await electron.launch({
-      executablePath: process.argv[2] || process.env.STUDIO_APP,
-      args: ['--user-data-dir=' + dir, '--use-fake-device-for-media-stream', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-      env: { ...process.env, PORT: '0', DATA_DIR: path.join(dir, 'relay') },
-    });
-    const page = await app.firstWindow();
-    page.on('console', msg => { if (msg.type() === 'error') console.error(msg.text()); });
-    await page.locator('#opening').waitFor({ state: 'detached' });
+    const ready = await launchWithGraphics(dir);
+    app = ready.app;
+    const page = ready.page;
     await page.locator('#asset-name').filter({ hasText: 'Default' }).waitFor();
     const origin = new URL(page.url()).origin;
     assert.equal(await page.locator('.window-actions').isVisible(), true);
