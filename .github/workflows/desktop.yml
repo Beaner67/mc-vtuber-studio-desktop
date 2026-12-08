@@ -72,8 +72,8 @@ jobs:
           app="$RUNNER_TEMP/test-app/MC VTuber Studio.app"
           codesign --verify --deep --strict "$app"
           arch="${{ matrix.artifact == 'macos-x64' && 'x86_64' || 'arm64' }}"
-          lipo -verify_arch "$arch" "$app/Contents/MacOS/MC VTuber Studio"
-          lipo -verify_arch "$arch" "$app/Contents/Resources/studio-relay"
+          lipo "$app/Contents/MacOS/MC VTuber Studio" -verify_arch "$arch"
+          lipo "$app/Contents/Resources/studio-relay" -verify_arch "$arch"
           STUDIO_APP="$app/Contents/MacOS/MC VTuber Studio" node --test desktop/chromium/package-smoke.cjs
       - name: Install the Linux package and exercise media capture
         if: runner.os == 'Linux'
