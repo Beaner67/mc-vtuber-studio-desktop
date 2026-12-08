@@ -53,7 +53,10 @@ test('packaged studio renders, uses capture devices and closes its relay', { tim
     await page.waitForFunction(() => document.querySelector('#webcam-toggle-label').textContent.toLowerCase().includes('stop'), null, { timeout: 90000 });
     await page.locator('#webcam-toggle-btn').click();
     const closed = page.waitForEvent('close');
-    await page.locator('[data-window="close"]').click();
+    await page.locator('[data-window="close"]').click().catch(error => {
+      // Closing the app can end the browser protocol before it acknowledges the click.
+      if (!page.isClosed()) throw error;
+    });
     await closed;
     await app.close();
     app = null;
