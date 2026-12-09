@@ -1,7 +1,7 @@
 {
   "name": "mc-vtuber-studio",
   "productName": "MC VTuber Studio",
-  "version": "0.1.1",
+  "version": "0.2.1",
   "private": true,
   "description": "Webcam-driven Minecraft and VRM avatars for OBS",
   "author": "Beaner67 <230402931+Beaner67@users.noreply.github.com>",
